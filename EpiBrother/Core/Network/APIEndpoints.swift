@@ -18,7 +18,6 @@ public enum HTTPMethod: String {
 public enum APIEndpoint {
     // Auth
     case login
-    case register
     case me
     case logout
     
@@ -51,8 +50,6 @@ public enum APIEndpoint {
         switch self {
         case .login:
             return "/api/auth/login"
-        case .register:
-            return "/api/auth/register"
         case .me:
             return "/api/auth/me"
         case .logout:
@@ -100,7 +97,7 @@ public enum APIEndpoint {
     
     public var method: HTTPMethod {
         switch self {
-        case .login, .register, .logout, .createUser, .analyzeMessage, .sendMessage:
+        case .login, .logout, .createUser, .analyzeMessage, .sendMessage:
             return .post
         case .me, .getUsers, .getUser, .adminGetUsers, .getMessages, .getMessage, .getSignalements, .getSignalement:
             return .get

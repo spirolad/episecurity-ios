@@ -13,7 +13,6 @@ public protocol AuthServiceProtocol: ObservableObject {
     var isAuthenticated: Bool { get }
     var token: String? { get }
     func login(username: String, password: String) async throws -> User
-    func register(username: String, password: String, role: Role, fullName: String) async throws -> User
     func updateProfile(username: String?, fullName: String?, password: String?) async throws -> User
     func logout()
     func restoreSession() async -> Bool
@@ -73,39 +72,6 @@ public class AuthService: ObservableObject, AuthServiceProtocol {
         return user
     }
     
-    public func register(username: String, password: String, role: Role, fullName: String) async throws -> User {
-        struct RegisterDTO: Codable {
-            let username: String
-            let password: String
-            let role: String
-            let fullName: String
-        }
-        
-        let body = RegisterDTO(
-            username: username.trimmingCharacters(in: .whitespacesAndNewlines),
-            password: password,
-            role: role.rawValue,
-            fullName: fullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        )
-        
-        let authResponse: AuthResponseDTO = try await networkClient.execute(
-            endpoint: .register,
-            body: body,
-            token: nil
-        )
-        
-        let user = authResponse.toUser
-        self.token = authResponse.token
-        self.currentUser = user
-        self.isAuthenticated = true
-        
-        secureStorage.saveToken(authResponse.token)
-        secureStorage.saveCurrentUser(user)
-        
-        WebSocketClient.shared.connect(token: authResponse.token)
-        return user
-    }
-
     public func updateProfile(username: String? = nil, fullName: String? = nil, password: String? = nil) async throws -> User {
         guard let savedToken = secureStorage.getToken() else {
             throw APIError.unauthorized

@@ -154,6 +154,18 @@ Points négatifs :
 Ne gère pas à lui seul l'échange de clés : si la clé secrète est interceptée au départ, tout le système s'effondre (d'où l'obligation de l'associer à un protocole d'échange comme X3DH).
 
 
+### Cryptographie utilisée dans le projet
+
+| Usage | Algorithme |
+|---|---|
+| Chiffrement des messages | AES-256-GCM (CryptoKit, nonce aléatoire par message) |
+| Stockage des clés et du token | Keychain iOS (`AfterFirstUnlockThisDeviceOnly`) |
+| Hash des mots de passe | BCrypt |
+| Jeton de session | JWT signé en HMAC-SHA (jjwt 0.12.6), clé issue de `JWT_SECRET` |
+| Transport | HTTPS / TLS, avec validation standard du certificat |
+| Épinglage de certificat | Hash SHA-256 de la clé publique du serveur |
+| Échange de clés | X25519 (Diffie-Hellman), Ed25519 (signature), HKDF-SHA256 |
+
 ### Échange des clés (X3DH simplifié)
 
 **Objectif** : que deux collègues obtiennent la même clé AES-256 sans que cette clé ne transite jamais, y compris par le serveur, qui ne voit que des clés publiques.

@@ -1,6 +1,5 @@
 package com.episecurity.epibrother.controller;
 
-import com.episecurity.epibrother.dto.request.CreateUserRequest;
 import com.episecurity.epibrother.dto.request.LoginRequest;
 import com.episecurity.epibrother.dto.response.AuthResponse;
 import com.episecurity.epibrother.dto.response.UserResponse;
@@ -29,12 +28,6 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
-    }
-
-    @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody CreateUserRequest request) {
-        AuthResponse response = authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/me")
