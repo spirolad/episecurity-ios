@@ -152,3 +152,43 @@ Très haut niveau de sécurité mathématique.
 
 Points négatifs :
 Ne gère pas à lui seul l'échange de clés : si la clé secrète est interceptée au départ, tout le système s'effondre (d'où l'obligation de l'associer à un protocole d'échange comme X3DH).
+
+
+### Échange des clés (X3DH simplifié)
+
+**Objectif** : que deux collègues obtiennent la même clé AES-256 sans que cette clé ne transite jamais, y compris par le serveur, qui ne voit que des clés publiques.
+
+**1. Génération des clés (sur l'appareil de chaque utilisateur)**
+- Clé d'identité de signature (Ed25519) : prouve que les clés publiées appartiennent bien à l'utilisateur.
+- Clé d'identité d'accord (X25519) : sert aux calculs Diffie-Hellman.
+- *Signed prekey* (X25519) : signée avec la clé d'identité de signature.
+- Un lot de *one-time prekeys* (X25519, 20 par défaut) : chacune n'est utilisée qu'une seule fois.
+- Les clés privées restent sur l'appareil (Keychain).
+
+**2. Publication**
+- L'utilisateur envoie au serveur son `KeyBundle` (uniquement des clés publiques, la signature de la signed prekey et les one-time prekeys publiques).
+
+**3. Envoi du premier message (Alice vers Bob)**
+1. Alice récupère le `KeyBundle` de Bob auprès du serveur.
+2. Elle vérifie la signature de la signed prekey avec la clé d'identité de Bob. Si elle est invalide, l'échange est refusé (protection contre un serveur qui substituerait des clés).
+3. Elle génère une clé éphémère (EK) et choisit une one-time prekey (OPK) de Bob si disponible.
+4. Elle calcule :
+   - DH1 = DH(IK_Alice, SPK_Bob)
+   - DH2 = DH(EK_Alice, IK_Bob)
+   - DH3 = DH(EK_Alice, SPK_Bob)
+   - DH4 = DH(EK_Alice, OPK_Bob) (si une OPK a été utilisée)
+5. Elle dérive la clé partagée : `HKDF-SHA256(0xFF*32 || DH1 || DH2 || DH3 || DH4)` → clé AES-256.
+6. Elle chiffre le message en AES-GCM avec cette clé et envoie, avec le message, un `InitialMessageHeader` (identité publique d'Alice, EK publique, identifiant de l'OPK utilisée).
+
+**4. Réception (Bob)**
+1. Bob lit l'en-tête et refait les mêmes calculs Diffie-Hellman avec ses clés privées (DH(a,B) = DH(b,A)).
+2. Il obtient la même clé AES-256 et déchiffre le message.
+3. L'OPK utilisée est supprimée : elle ne peut pas être réutilisée.
+
+**5. Vérification des identités**
+- `KeyExchange.fingerprint(of:)` calcule une empreinte SHA-256 de l'identité, que deux collègues peuvent comparer par un autre canal pour détecter une attaque de l'homme du milieu.
+
+**Limites connues**
+- Pas de *double ratchet* : une même clé sert pour toute la conversation, donc pas de forward secrecy par message.
+- Sans comparaison des empreintes, il faut faire confiance au serveur pour distribuer les bons bundles.
+- L'analyse par IA côté backend suppose que le serveur puisse lire les messages : elle est incompatible avec un vrai chiffrement de bout en bout, il faudra décider comment le manager accède aux messages signalés (par exemple l'expéditeur envoie aussi le message à analyser chiffré avec une clé du serveur).
