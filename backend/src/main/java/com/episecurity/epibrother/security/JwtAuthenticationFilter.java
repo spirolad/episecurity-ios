@@ -46,12 +46,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+
+                if (userDetails instanceof UserPrincipal principal
+                        && principal.isMustChangePassword()
+                        && !isAllowedBeforePasswordChange(request)) {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(
+                            "{\"status\":403,\"error\":\"PASSWORD_CHANGE_REQUIRED\","
+                                    + "\"message\":\"Vous devez changer votre mot de passe avant de continuer.\"}");
+                    return;
+                }
             }
         } catch (Exception ex) {
             log.error("Impossible de définir l'authentification de l'utilisateur dans le SecurityContext", ex);
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Tant que le mot de passe initial n'a pas été changé, seuls ces endpoints sont accessibles.
+     */
+    private boolean isAllowedBeforePasswordChange(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String method = request.getMethod();
+        return "OPTIONS".equals(method)
+                || ("GET".equals(method) && "/api/auth/me".equals(path))
+                || ("POST".equals(method) && "/api/auth/change-password".equals(path))
+                || ("POST".equals(method) && "/api/auth/logout".equals(path));
     }
 
     private String getJwtFromRequest(HttpServletRequest request) {

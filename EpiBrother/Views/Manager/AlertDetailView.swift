@@ -11,8 +11,8 @@ public struct AlertDetailView: View {
     @StateObject private var viewModel: AlertDetailViewModel
     @Environment(\.dismiss) private var dismiss
     
-    public init(alert: ManagerAlert) {
-        _viewModel = StateObject(wrappedValue: AlertDetailViewModel(alert: alert))
+    public init(alert: ManagerAlert, onAlertUpdated: ((ManagerAlert) -> Void)? = nil) {
+        _viewModel = StateObject(wrappedValue: AlertDetailViewModel(alert: alert, onAlertUpdated: onAlertUpdated))
     }
     
     public var body: some View {

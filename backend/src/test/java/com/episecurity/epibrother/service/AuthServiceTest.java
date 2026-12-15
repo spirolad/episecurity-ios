@@ -1,5 +1,6 @@
 package com.episecurity.epibrother.service;
 
+import com.episecurity.epibrother.dto.request.ChangePasswordRequest;
 import com.episecurity.epibrother.dto.request.LoginRequest;
 import com.episecurity.epibrother.dto.response.AuthResponse;
 import com.episecurity.epibrother.model.entity.User;
@@ -71,5 +72,60 @@ class AuthServiceTest {
 
         LoginRequest request = new LoginRequest("unknown_user", TEST_CREDENTIAL);
         assertThrows(ResponseStatusException.class, () -> authService.login(request));
+    }
+
+    @Test
+    void testLogin_ReturnsMustChangePasswordFlag() {
+        User user = new User("test_new", passwordEncoder.encode(TEST_CREDENTIAL), RoleType.EMPLOYEE, "New User");
+        user.setId(2L);
+        user.setMustChangePassword(true);
+        when(userRepository.findByUsername("test_new")).thenReturn(Optional.of(user));
+
+        AuthResponse response = authService.login(new LoginRequest("test_new", TEST_CREDENTIAL));
+
+        assertTrue(response.isMustChangePassword());
+    }
+
+    @Test
+    void testChangePassword_Success_ClearsFlagAndRevokesOldToken() {
+        User user = new User("test_new", passwordEncoder.encode(TEST_CREDENTIAL), RoleType.EMPLOYEE, "New User");
+        user.setId(2L);
+        user.setMustChangePassword(true);
+        when(userRepository.findByUsername("test_new")).thenReturn(Optional.of(user));
+        String oldToken = tokenProvider.generateToken("test_new", 2L, RoleType.EMPLOYEE);
+
+        String newCredential = "a_brand_new_passphrase_42";
+        AuthResponse response = authService.changePassword("test_new",
+                new ChangePasswordRequest(TEST_CREDENTIAL, newCredential), oldToken);
+
+        assertFalse(response.isMustChangePassword());
+        assertFalse(user.isMustChangePassword());
+        assertTrue(passwordEncoder.matches(newCredential, user.getPassword()));
+        assertFalse(tokenProvider.validateToken(oldToken));
+        assertTrue(tokenProvider.validateToken(response.getToken()));
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void testChangePassword_WrongCurrentPassword_Rejected() {
+        User user = new User("test_new", passwordEncoder.encode(TEST_CREDENTIAL), RoleType.EMPLOYEE, "New User");
+        user.setMustChangePassword(true);
+        when(userRepository.findByUsername("test_new")).thenReturn(Optional.of(user));
+
+        assertThrows(ResponseStatusException.class, () -> authService.changePassword("test_new",
+                new ChangePasswordRequest("wrong_current_value", "a_brand_new_passphrase_42"), null));
+        assertTrue(user.isMustChangePassword());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void testChangePassword_SamePassword_Rejected() {
+        User user = new User("test_new", passwordEncoder.encode(TEST_CREDENTIAL), RoleType.EMPLOYEE, "New User");
+        user.setMustChangePassword(true);
+        when(userRepository.findByUsername("test_new")).thenReturn(Optional.of(user));
+
+        assertThrows(ResponseStatusException.class, () -> authService.changePassword("test_new",
+                new ChangePasswordRequest(TEST_CREDENTIAL, TEST_CREDENTIAL), null));
+        assertTrue(user.isMustChangePassword());
     }
 }

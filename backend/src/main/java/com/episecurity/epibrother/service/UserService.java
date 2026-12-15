@@ -64,6 +64,8 @@ public class UserService {
         String encodedPassword = passwordEncoder.encode(rawPassword);
 
         User user = new User(request.getUsername(), encodedPassword, request.getRole(), request.getFullName());
+        // Mot de passe choisi par l'administrateur : l'utilisateur devra le changer à sa première connexion
+        user.setMustChangePassword(true);
         User saved = userRepository.save(user);
         return UserResponse.fromEntity(saved);
     }
@@ -121,6 +123,7 @@ public class UserService {
 
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
+            user.setMustChangePassword(false);
         }
 
         return UserResponse.fromEntity(userRepository.save(user));

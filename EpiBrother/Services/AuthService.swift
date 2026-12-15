@@ -14,6 +14,7 @@ public protocol AuthServiceProtocol: ObservableObject {
     var token: String? { get }
     func login(username: String, password: String) async throws -> User
     func updateProfile(username: String?, fullName: String?, password: String?) async throws -> User
+    func changePassword(currentPassword: String, newPassword: String) async throws -> User
     func logout()
     func restoreSession() async -> Bool
 }
@@ -66,7 +67,40 @@ public class AuthService: ObservableObject, AuthServiceProtocol {
         secureStorage.saveToken(authResponse.token)
         secureStorage.saveCurrentUser(user)
         
-        // Connexion au WebSocket
+        // Connexion au WebSocket (différée tant que le mot de passe initial n'est pas changé)
+        if !user.mustChangePassword {
+            WebSocketClient.shared.connect(token: authResponse.token)
+        }
+        
+        return user
+    }
+    
+    /// Remplace le mot de passe de l'utilisateur connecté. Le serveur révoque l'ancien jeton
+    /// et en renvoie un nouveau.
+    public func changePassword(currentPassword: String, newPassword: String) async throws -> User {
+        guard let savedToken = secureStorage.getToken() else {
+            throw APIError.unauthorized
+        }
+        
+        struct ChangePasswordDTO: Codable {
+            let currentPassword: String
+            let newPassword: String
+        }
+        
+        let authResponse: AuthResponseDTO = try await networkClient.execute(
+            endpoint: .changePassword,
+            body: ChangePasswordDTO(currentPassword: currentPassword, newPassword: newPassword),
+            token: savedToken
+        )
+        
+        var user = currentUser ?? authResponse.toUser
+        user.mustChangePassword = authResponse.mustChangePassword ?? false
+        self.token = authResponse.token
+        self.currentUser = user
+        
+        secureStorage.saveToken(authResponse.token)
+        secureStorage.saveCurrentUser(user)
+        
         WebSocketClient.shared.connect(token: authResponse.token)
         
         return user
@@ -130,7 +164,9 @@ public class AuthService: ObservableObject, AuthServiceProtocol {
             self.currentUser = freshUser
             self.isAuthenticated = true
             secureStorage.saveCurrentUser(freshUser)
-            WebSocketClient.shared.connect(token: savedToken)
+            if !freshUser.mustChangePassword {
+                WebSocketClient.shared.connect(token: savedToken)
+            }
             return true
         } catch {
             print("Session expirée ou invalide: \(error)")

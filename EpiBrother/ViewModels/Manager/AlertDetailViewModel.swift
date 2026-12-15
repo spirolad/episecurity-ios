@@ -18,13 +18,16 @@ public class AlertDetailViewModel: ObservableObject {
     @Published public var actionSuccessMessage: String?
     
     private let alertService: ManagerAlertServiceProtocol
+    private let onAlertUpdated: ((ManagerAlert) -> Void)?
     
     public init(
         alert: ManagerAlert,
-        alertService: ManagerAlertServiceProtocol = ManagerAlertService.shared
+        alertService: ManagerAlertServiceProtocol = ManagerAlertService.shared,
+        onAlertUpdated: ((ManagerAlert) -> Void)? = nil
     ) {
         self.alert = alert
         self.alertService = alertService
+        self.onAlertUpdated = onAlertUpdated
         self.analysisReport = alertService.getAnalysisReport(for: alert)
     }
     
@@ -34,6 +37,7 @@ public class AlertDetailViewModel: ObservableObject {
         do {
             let updated = try await alertService.takeOwnership(id: alert.id)
             self.alert = updated
+            onAlertUpdated?(updated)
             self.actionSuccessMessage = "Signalement pris en charge avec succès."
             self.isProcessing = false
         } catch {
@@ -49,6 +53,7 @@ public class AlertDetailViewModel: ObservableObject {
         do {
             let updated = try await alertService.closeAlert(id: alert.id)
             self.alert = updated
+            onAlertUpdated?(updated)
             self.actionSuccessMessage = "Signalement clôturé et résolu avec succès."
             self.isProcessing = false
         } catch {
@@ -64,6 +69,7 @@ public class AlertDetailViewModel: ObservableObject {
         do {
             let updated = try await alertService.dismissAlert(id: alert.id)
             self.alert = updated
+            onAlertUpdated?(updated)
             self.actionSuccessMessage = "Signalement classé sans suite."
             self.isProcessing = false
         } catch {
