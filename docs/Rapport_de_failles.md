@@ -51,26 +51,6 @@ Chaque sévérité tient compte de l'impact sur l'objectif du produit : détecte
   3. Supprimer le champ `analysisContent`, et rejeter tout `content` qui ne respecte pas le format attendu.
   4. Si le champ est conservé à court terme, stocker `analysisContent` chiffré côté serveur avec le message, pour que le manager puisse vérifier le contenu réellement analysé.
 
-### F-02 – Comptes de seed et secret JWT d'exemple valides (Élevée)
-
-- **Localisation** : `.env.example`, `config/DataInitializer.java`, `security/JwtTokenProvider.java`, `docker-compose.yml`.
-- **Description** : `DataInitializer` crée les comptes `admin`, `manager_dupont`, `alice` et `bob` dès que la variable correspondante est non vide. Les valeurs d'exemple (`your_admin_password_here`, etc.) sont non vides, donc valides. De même `JWT_SECRET=replace_with_256_bit_random_string_in_your_local_env_file` fait 56 caractères, soit assez pour être accepté par `Keys.hmacShaKeyFor`. Avec ce secret public, un attaquant forge un jeton pour `admin`.
-- **Impact** : prise de contrôle complète (compte admin) d'un déploiement qui a copié le modèle tel quel.
-- **Recommandations** :
-  1. Refuser le démarrage si une valeur correspond à un placeholder (`your_`, `replace_with`) ou est trop courte.
-  2. Ne pas semer de comptes avec mot de passe fixe en production. Générer un mot de passe aléatoire affiché une seule fois, et forcer le changement à la première connexion.
-  3. Retirer les valeurs par défaut des seeds de `application.yml`.
-
-### F-03 – Inscription anonyme ouverte et mot de passe par défaut (Élevée)
-
-- **Localisation** : `SecurityConfig.java` (`/api/auth/**` en `permitAll`), `AuthController.register`, `AuthService.register`, `UserService.createUser`.
-- **Description** : n'importe qui avec un accès réseau peut créer un compte `EMPLOYEE` et obtenir un JWT. Si le mot de passe est vide, il est fixé à `"password123"`. Il n'y a aucune politique de mot de passe (longueur, complexité). Le front a retiré l'inscription (commit « Remove demo authentication profiles »), mais l'API reste ouverte.
-- **Impact** : pour une messagerie d'entreprise, ce point est incompatible avec l'objectif du projet (comptes créés par l'admin). Il élargit la surface d'attaque (accès aux endpoints authentifiés, saturation, base d'attaques sur l'IA, voir F-05 et F-09). Le message d'erreur du doublon (`Le nom d'utilisateur 'x' est déjà pris`) permet en plus d'énumérer les comptes.
-- **Recommandations** :
-  1. Supprimer `/api/auth/register`, ou le réserver à l'admin (`hasRole('ADMIN')`).
-  2. Supprimer le mot de passe par défaut : refuser un mot de passe vide ou faible.
-  3. Ajouter une politique de mot de passe (12 caractères minimum, liste de mots de passe courants refusés).
-
 ### F-04 – Aucun rate limiting (Élevée)
 
 - **Localisation** : `AuthController.login`, `MessageController.analyzeMessage` (`POST /api/messages/analyze`), `POST /api/messages`.
