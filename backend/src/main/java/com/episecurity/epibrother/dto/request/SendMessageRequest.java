@@ -1,6 +1,7 @@
 package com.episecurity.epibrother.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class SendMessageRequest {
 
@@ -9,8 +10,10 @@ public class SendMessageRequest {
     private Long recipientId;
 
     @NotBlank(message = "Le contenu du message ne peut pas être vide")
+    @Size(max = 24000, message = "Le contenu du message est trop long")
     private String content;
 
+    @Size(max = 4000, message = "Le contenu à analyser est trop long (4000 caractères maximum)")
     private String analysisContent;
 
     public SendMessageRequest() {

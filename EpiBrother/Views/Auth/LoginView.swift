@@ -113,54 +113,6 @@ public struct LoginView: View {
                 }
             }
             .navigationBarHidden(true)
-            .sheet(isPresented: $viewModel.showRegisterSheet) {
-                registerSheetView
-            }
-        }
-    }
-    
-    private var registerSheetView: some View {
-        NavigationView {
-            Form {
-                Section(header: Text("Informations du compte")) {
-                    TextField("Identifiant (username)", text: $viewModel.regUsername)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                    TextField("Nom complet (ex: Jean Martin)", text: $viewModel.regFullName)
-                    SecureField("Mot de passe", text: $viewModel.regPassword)
-                }
-                
-                Section(header: Text("Rôle du compte")) {
-                    Text("Salarié")
-                        .foregroundColor(.secondary)
-                }
-                
-                Section(footer: Text("En créant un compte, vous acceptez les modalités de modération et d'analyse IA des messages conformément au règlement intérieur.")) {
-                    Button(action: {
-                        Task {
-                            await viewModel.register()
-                        }
-                    }) {
-                        if viewModel.isLoading {
-                            ProgressView()
-                        } else {
-                            Text("Créer mon compte")
-                                .frame(maxWidth: .infinity)
-                                .foregroundColor(.blue)
-                        }
-                    }
-                    .disabled(viewModel.isLoading)
-                }
-            }
-            .navigationTitle("Nouveau compte")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") {
-                        viewModel.showRegisterSheet = false
-                    }
-                }
-            }
         }
     }
 }

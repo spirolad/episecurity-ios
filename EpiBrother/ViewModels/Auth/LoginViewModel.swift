@@ -16,13 +16,6 @@ public class LoginViewModel: ObservableObject {
     @Published public var errorMessage: String?
     @Published public var showError = false
     
-    // Inscription
-    @Published public var showRegisterSheet = false
-    @Published public var regUsername = ""
-    @Published public var regPassword = ""
-    @Published public var regFullName = ""
-    @Published public var regRole: Role = .employee
-    
     private let authService: AuthService
     public init(
         authService: AuthService = AuthService.shared
@@ -56,47 +49,6 @@ public class LoginViewModel: ObservableObject {
         } catch {
             isLoading = false
             errorMessage = "Identifiants invalides ou service indisponible."
-            showError = true
-        }
-    }
-    
-    public func register() async {
-        guard !regUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            errorMessage = "Veuillez renseigner un identifiant."
-            showError = true
-            return
-        }
-        guard !regPassword.isEmpty else {
-            errorMessage = "Veuillez renseigner un mot de passe."
-            showError = true
-            return
-        }
-        guard !regFullName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            errorMessage = "Veuillez renseigner le nom complet."
-            showError = true
-            return
-        }
-        
-        isLoading = true
-        errorMessage = nil
-        showError = false
-        
-        do {
-            _ = try await authService.register(
-                username: regUsername,
-                password: regPassword,
-                role: .employee,
-                fullName: regFullName
-            )
-            isLoading = false
-            showRegisterSheet = false
-        } catch let apiError as APIError {
-            isLoading = false
-            errorMessage = apiError.localizedDescription
-            showError = true
-        } catch {
-            isLoading = false
-            errorMessage = "Impossible de créer le compte : \(error.localizedDescription)"
             showError = true
         }
     }

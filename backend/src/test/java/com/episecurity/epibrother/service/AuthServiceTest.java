@@ -1,6 +1,5 @@
 package com.episecurity.epibrother.service;
 
-import com.episecurity.epibrother.dto.request.CreateUserRequest;
 import com.episecurity.epibrother.dto.request.LoginRequest;
 import com.episecurity.epibrother.dto.response.AuthResponse;
 import com.episecurity.epibrother.model.entity.User;
@@ -72,23 +71,5 @@ class AuthServiceTest {
 
         LoginRequest request = new LoginRequest("unknown_user", TEST_CREDENTIAL);
         assertThrows(ResponseStatusException.class, () -> authService.login(request));
-    }
-
-    @Test
-    void testRegister_Success() {
-        when(userRepository.existsByUsername("test_charlie")).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
-            User u = invocation.getArgument(0);
-            u.setId(5L);
-            return u;
-        });
-
-        CreateUserRequest request = new CreateUserRequest("test_charlie", TEST_CREDENTIAL, RoleType.ADMIN, "Charlie Dubois");
-        AuthResponse response = authService.register(request);
-
-        assertNotNull(response);
-        assertEquals("test_charlie", response.getUsername());
-        assertEquals(RoleType.EMPLOYEE, response.getRole());
-        assertNotNull(response.getToken());
     }
 }

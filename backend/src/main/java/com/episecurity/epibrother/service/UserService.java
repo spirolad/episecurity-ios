@@ -38,6 +38,22 @@ public class UserService {
         return UserResponse.fromEntity(user);
     }
 
+    public UserResponse getUserByIdAuthorized(Long id, String currentUsername) {
+        User current = userRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé"));
+
+        if (current.getRole() == RoleType.ADMIN || current.getId().equals(id)) {
+            return getUserById(id);
+        }
+
+        boolean allowed = getColleagues(currentUsername).stream()
+                .anyMatch(colleague -> id.equals(colleague.getId()));
+        if (!allowed) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable avec l'id: " + id);
+        }
+        return getUserById(id);
+    }
+
     public UserResponse createUser(CreateUserRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Le nom d'utilisateur '" + request.getUsername() + "' existe déjà");
