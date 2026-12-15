@@ -49,7 +49,8 @@ public class ManagerDashboardViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         do {
-            let fetched = try await alertService.fetchAlerts(status: selectedStatus)
+            // On récupère tout : le filtre de statut est appliqué localement (filteredAlerts)
+            let fetched = try await alertService.fetchAlerts(status: nil)
             self.alerts = fetched
             self.isLoading = false
         } catch {
@@ -59,12 +60,21 @@ public class ManagerDashboardViewModel: ObservableObject {
         }
     }
     
+    /// Remplace un signalement dans la liste locale (utilisé après une action
+    /// depuis le dashboard ou l'écran de détail) pour un rafraîchissement immédiat.
+    public func applyUpdate(_ updated: ManagerAlert) {
+        if let index = alerts.firstIndex(where: { $0.id == updated.id }) {
+            alerts[index] = updated
+        } else {
+            alerts.insert(updated, at: 0)
+        }
+    }
+    
     public func quickTakeOwnership(alert: ManagerAlert) async {
         do {
             let updated = try await alertService.takeOwnership(id: alert.id)
-            if let index = alerts.firstIndex(where: { $0.id == alert.id }) {
-                alerts[index] = updated
-            }
+            applyUpdate(updated)
+            await loadAlerts()
         } catch {
             self.errorMessage = "Échec de prise en charge : \(error.localizedDescription)"
             self.showError = true
@@ -74,9 +84,8 @@ public class ManagerDashboardViewModel: ObservableObject {
     public func quickClose(alert: ManagerAlert) async {
         do {
             let updated = try await alertService.closeAlert(id: alert.id)
-            if let index = alerts.firstIndex(where: { $0.id == alert.id }) {
-                alerts[index] = updated
-            }
+            applyUpdate(updated)
+            await loadAlerts()
         } catch {
             self.errorMessage = "Échec de clôture : \(error.localizedDescription)"
             self.showError = true

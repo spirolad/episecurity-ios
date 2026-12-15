@@ -54,7 +54,9 @@ public struct ManagerDashboardView: View {
                     } else {
                         List {
                             ForEach(viewModel.filteredAlerts) { alert in
-                                NavigationLink(destination: AlertDetailView(alert: alert)) {
+                                NavigationLink(destination: AlertDetailView(alert: alert) { updated in
+                                    viewModel.applyUpdate(updated)
+                                }) {
                                     alertRow(for: alert)
                                 }
                                 .swipeActions(edge: .leading) {
