@@ -17,6 +17,7 @@ public class UserPrincipal implements UserDetails {
     private final String fullName;
     private final RoleType role;
     private final Collection<? extends GrantedAuthority> authorities;
+    private boolean mustChangePassword;
 
     public UserPrincipal(Long id, String username, String password, String fullName, RoleType role,
                          Collection<? extends GrantedAuthority> authorities) {
@@ -30,7 +31,7 @@ public class UserPrincipal implements UserDetails {
 
     public static UserPrincipal create(User user) {
         GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().name());
-        return new UserPrincipal(
+        UserPrincipal principal = new UserPrincipal(
                 user.getId(),
                 user.getUsername(),
                 user.getPassword(),
@@ -38,6 +39,8 @@ public class UserPrincipal implements UserDetails {
                 user.getRole(),
                 Collections.singletonList(authority)
         );
+        principal.mustChangePassword = user.isMustChangePassword();
+        return principal;
     }
 
     public Long getId() {
@@ -50,6 +53,10 @@ public class UserPrincipal implements UserDetails {
 
     public RoleType getRole() {
         return role;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
     }
 
     @Override

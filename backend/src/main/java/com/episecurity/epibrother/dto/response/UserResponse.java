@@ -14,6 +14,7 @@ public class UserResponse {
     private LocalDateTime createdAt;
     private Long managerId;
     private String managerName;
+    private boolean mustChangePassword;
 
     public UserResponse() {
     }
@@ -37,7 +38,7 @@ public class UserResponse {
         if (user == null) {
             return null;
         }
-        return new UserResponse(
+        UserResponse response = new UserResponse(
                 user.getId(),
                 user.getUsername(),
                 user.getRole(),
@@ -46,6 +47,8 @@ public class UserResponse {
                 user.getManager() != null ? user.getManager().getId() : null,
                 user.getManager() != null ? user.getManager().getFullName() : null
         );
+        response.setMustChangePassword(user.isMustChangePassword());
+        return response;
     }
 
     public Long getId() {
@@ -102,5 +105,13 @@ public class UserResponse {
 
     public void setManagerName(String managerName) {
         this.managerName = managerName;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 }

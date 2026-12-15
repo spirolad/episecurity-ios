@@ -34,6 +34,14 @@ public class User {
     @JoinColumn(name = "manager_id")
     private User manager;
 
+    /**
+     * Vrai tant que l'utilisateur n'a pas remplacé le mot de passe initial
+     * attribué par l'administrateur (changement obligatoire à la première connexion).
+     */
+    @Column(name = "must_change_password", nullable = false,
+            columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
+    private boolean mustChangePassword = false;
+
     public User() {
     }
 
@@ -107,5 +115,13 @@ public class User {
 
     public void setManager(User manager) {
         this.manager = manager;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 }

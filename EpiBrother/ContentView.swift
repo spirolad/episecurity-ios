@@ -15,7 +15,11 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             if authService.isAuthenticated, let user = authService.currentUser {
-                authenticatedTabView(for: user)
+                if user.mustChangePassword {
+                    ChangePasswordView()
+                } else {
+                    authenticatedTabView(for: user)
+                }
             } else {
                 LoginView()
             }

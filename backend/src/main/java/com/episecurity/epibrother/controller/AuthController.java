@@ -1,5 +1,6 @@
 package com.episecurity.epibrother.controller;
 
+import com.episecurity.epibrother.dto.request.ChangePasswordRequest;
 import com.episecurity.epibrother.dto.request.LoginRequest;
 import com.episecurity.epibrother.dto.response.AuthResponse;
 import com.episecurity.epibrother.dto.response.UserResponse;
@@ -36,6 +37,19 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         return ResponseEntity.ok(authService.getCurrentUser(userDetails.getUsername()));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<AuthResponse> changePassword(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Valid @RequestBody ChangePasswordRequest request,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        if (userDetails == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        String token = (authorization != null && authorization.startsWith("Bearer "))
+                ? authorization.substring(7) : null;
+        return ResponseEntity.ok(authService.changePassword(userDetails.getUsername(), request, token));
     }
 
     @PostMapping("/logout")
